@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Coolray Battle",
+  "description": "COOLRAY BATTLE — Designed & Developed by HAMMOUDA LOUAI. Universal Android automotive launcher, interactive 3D digital garage, capability-gated vehicle telemetry and OBD-II diagnostics, smart ownership logbook, and multilingual AI co-pilot crafted for the 2026 Geely Coolray Battle.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

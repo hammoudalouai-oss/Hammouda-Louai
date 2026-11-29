@@ -1,0 +1,108 @@
+<resources>
+    <string name="app_name">Coolray Battle</string>
+
+    <!-- Navigation principale -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_showroom">Showroom</string>
+    <string name="nav_drive">Conduite</string>
+    <string name="nav_hub">Centre</string>
+    <string name="nav_ai">Battle AI</string>
+    <string name="nav_apps">Applications</string>
+    <string name="nav_capabilities">Diagnostic</string>
+    <string name="nav_system">Entretien &amp; Système</string>
+    <string name="nav_studio">Studio UI</string>
+    <string name="nav_vision">Vision</string>
+    <string name="nav_automations">Automatisations</string>
+
+    <!-- Modes de fonctionnement -->
+    <string name="mode_universal_badge">UNIVERSEL • SANS VÉHICULE</string>
+    <string name="mode_demo_badge">MODE DÉMO • SIMULÉ</string>
+    <string name="mode_connected_badge">CONNECTÉ • VÉRIFIÉ</string>
+    <string name="proxy_3d_warning">APERÇU 3D SCULPTÉ • IMPORTER UN MODÈLE .GLB COOLRAY 2026</string>
+    <string name="device_telemetry_disclaimer">CAPTEURS DU TÉLÉPHONE UNIQUEMENT — PAS DE TÉLÉMÉTRIE VÉHICULE</string>
+
+    <!-- Accessibilité -->
+    <string name="cd_open_quick_panel">Ouvrir le panneau rapide Battle</string>
+    <string name="cd_reset_camera">Réinitialiser l\'angle de la caméra 3D</string>
+    <string name="cd_import_glb">Importer un modèle 3D glTF ou GLB</string>
+    <string name="cd_clear_glb_model">Supprimer le modèle GLB importé</string>
+    <string name="cd_toggle_stats_overlay">Afficher ou masquer l\'inspecteur véhicule</string>
+    <string name="cd_camera_preset">Changer l\'angle de caméra 3D</string>
+    <string name="cd_search_apps">Rechercher des applications installées</string>
+    <string name="cd_navigate_back">Revenir à l\'écran précédent</string>
+    <string name="cd_open_studio">Ouvrir le Studio de personnalisation UI</string>
+    <string name="cd_volume_down">Baisser le volume multimédia</string>
+    <string name="cd_volume_up">Augmenter le volume multimédia</string>
+
+    <!-- Sélecteur 3D GLB -->
+    <string name="glb_picker_title">IMPORTER UN MODÈLE 3D (.GLB)</string>
+    <string name="glb_picker_empty_description">Sélectionnez un modèle binaire Khronos glTF 2.0 (.glb) depuis le stockage de l\'appareil. Validé et enregistré localement pour le garage 3D.</string>
+    <string name="glb_picker_select_cta">CHOISIR UN FICHIER .GLB</string>
+    <string name="glb_picker_replace_cta">REMPLACER LE FICHIER .GLB</string>
+    <string name="glb_picker_importing">Validation et copie du modèle .glb…</string>
+    <string name="glb_picker_local_badge">RÉPERTOIRE GARAGE LOCAL</string>
+
+    <!-- Tableau de bord Garage -->
+    <string name="garage_dashboard_title">2026 COOLRAY BATTLE</string>
+    <string name="garage_stats_toggle">STATS HUD</string>
+    <string name="garage_stats_hide">SCÈNE PURE</string>
+    <string name="garage_stats_telemetry">TÉLÉMÉTRIE</string>
+    <string name="garage_stats_powertrain">FICHES</string>
+    <string name="garage_stats_cabin">CONTRÔLE</string>
+    <string name="garage_no_vehicle_hint">Aucun véhicule OBD-II / CAN connecté</string>
+    <string name="garage_enable_demo_preview">ACTIVER L\'APERÇU DÉMO</string>
+    <string name="garage_theme_studio">Studio Thème</string>
+    <string name="garage_widgets_btn">WIDGETS</string>
+    <string name="garage_inspect_btn">INSPECTER</string>
+    <string name="garage_stage_btn">SCÈNE</string>
+
+    <!-- Tiroir d'applications -->
+    <string name="apps_drawer_title">Applications installées</string>
+    <string name="apps_search_hint">Rechercher une application…</string>
+
+    <!-- Studio de personnalisation UI -->
+    <string name="studio_title">Studio de personnalisation UI</string>
+    <string name="studio_subtitle">Thèmes en direct, optique Liquid Glass, disposition &amp; profils OS</string>
+    <string name="studio_live_preview">APERÇU COCKPIT EN DIRECT</string>
+    <string name="studio_tab_themes">Thèmes</string>
+    <string name="studio_tab_glass">Liquid Glass</string>
+    <string name="studio_tab_colors">Couleurs</string>
+    <string name="studio_tab_layout">Disposition</string>
+    <string name="studio_tab_motion">Style &amp; Mouvement</string>
+    <string name="studio_tab_profiles">Profils OS</string>
+    <string name="studio_reset_defaults">Réinitialiser</string>
+    <string name="studio_glass_usage">Mode de surface vitrée</string>
+    <string name="studio_glass_intensity">Intensité optique</string>
+    <string name="studio_glass_transparency">Transparence</string>
+    <string name="studio_glass_reflection">Reflet spéculaire</string>
+    <string name="studio_glass_edge">Éclat des bordures</string>
+    <string name="studio_glass_tint">Teinte du verre</string>
+    <string name="studio_accent_color">Palette d\'accentuation</string>
+    <string name="studio_custom_hex_hint">HEX personnalisé (ex. #5EB8FF)</string>
+    <string name="studio_apply_hex">Appliquer HEX</string>
+    <string name="studio_lock_color">Verrouiller la couleur d\'accent</string>
+    <string name="studio_corner_radius">Géométrie des angles</string>
+    <string name="studio_density">Densité de l\'interface</string>
+    <string name="studio_font_scale">Échelle typographique</string>
+    <string name="studio_nav_chrome">Style de navigation</string>
+    <string name="studio_motion_intensity">Animations &amp; fluidité</string>
+    <string name="studio_haptics">Retour haptique tactile</string>
+    <string name="studio_home_layout">Disposition de l\'accueil</string>
+    <string name="studio_home_widgets">Barre de widgets d\'accueil</string>
+    <string name="studio_profiles_hint">Profils cockpit coordonnés en un toucher selon chaque trajet.</string>
+    <string name="studio_save_custom_profile">Enregistrer comme profil</string>
+
+    <!-- Panneau rapide -->
+    <string name="quick_panel_title">CENTRE DE CONTRÔLE RAPIDE</string>
+    <string name="quick_panel_open_studio">Studio UI</string>
+    <string name="quick_panel_brightness">Luminosité de l\'écran</string>
+    <string name="quick_panel_volume">Volume multimédia</string>
+    <string name="quick_panel_demo_title">Mode Simulation Démo</string>
+    <string name="quick_panel_demo_subtitle">Télémétrie simulée pour le showroom hors ligne et les tests.</string>
+
+    <!-- Attribution créateur -->
+    <string name="creator_name">HAMMOUDA LOUAI</string>
+    <string name="creator_attribution">CONÇU &amp; DÉVELOPPÉ PAR HAMMOUDA LOUAI</string>
+    <string name="creator_watermark">COOLRAY BATTLE  ·  HAMMOUDA LOUAI</string>
+    <string name="creator_showroom_signature">SIGNATURE  ·  HAMMOUDA LOUAI</string>
+</resources>

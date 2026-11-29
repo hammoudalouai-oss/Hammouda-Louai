@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Coolray Battle 3D Showroom</title>
+<style>
+  :root{--bg:#0a0a0a;--panel:#14161cdd;--line:#ffffff28;--txt:#f0f4f8;--dim:#8a96a6;--acc:#b22222}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .panel{position:fixed;top:10px;right:10px;width:300px;max-height:calc(100% - 20px);overflow:auto;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:12px;z-index:5;transition:opacity .2s ease,transform .2s ease}
+  .panel.hidden{opacity:0;pointer-events:none;transform:translateX(18px)}
+  h1{font-size:14px;margin:0 0 2px;letter-spacing:.04em}
+  .sub{color:var(--dim);font-size:11px;margin-bottom:10px}
+  h2{font-size:11px;letter-spacing:.12em;color:var(--dim);margin:14px 0 6px;text-transform:uppercase}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  button,label.btn{background:#ffffff12;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;cursor:pointer}
+  button:hover,label.btn:hover{background:#ffffff20}
+  button.on{background:var(--acc);border-color:#ff5555}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  .chip{display:inline-flex;gap:6px;align-items:center;padding:3px 8px;border-radius:99px;border:1px solid var(--line);font-size:11px}
+  .chip i{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block}
+  .chip.open i{background:#22c55e}.chip.open{color:#22c55e}
+  input[type=range]{width:100%}
+  pre{white-space:pre-wrap;word-break:break-word;font-size:10.5px;color:#b8bdca;background:#0007;border-radius:8px;padding:8px;max-height:200px;overflow:auto;margin:6px 0 0}
+  #drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000a;font-size:22px;z-index:9}
+  #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--dim);pointer-events:none;padding:12px 16px;border-radius:16px;background:#14161cbb;border:1px solid #ffffff1c;backdrop-filter:blur(12px);max-width:86%;font-size:12px}
+  #load b{display:block;color:var(--txt);font-size:13px;margin-bottom:4px;letter-spacing:.03em;font-weight:500}
+  #load.hidden{display:none}
+  @media(max-width:700px){.panel{top:auto;bottom:0;right:0;left:0;width:auto;max-height:54%;border-radius:16px 16px 0 0}}
+  .hint{color:var(--dim);font-size:11px;margin:4px 0}
+  details summary{cursor:pointer;color:var(--dim);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 6px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://appassets.androidplatform.net/assets/vendor/three/build/three.module.js","three/addons/":"https://appassets.androidplatform.net/assets/vendor/three/examples/jsm/"}}
+</script>
+<script src="https://appassets.androidplatform.net/assets/vendor/jszip.min.js"></script>
+<script src="https://appassets.androidplatform.net/assets/vendor/three/examples/jsm/libs/basis/basis_transcoder.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"><b>COOLRAY BATTLE · 3D Showroom</b>Select your Geely Coolray .zip / .glb asset pack to begin</div>
+<div id="drop">Drop .glb / .basis / .zip files</div>
+
+<div class="panel hidden" id="ui">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <h1>3D STUDIO INSPECTOR</h1>
+      <div class="sub">Material Editor • Hinge Tuning • Node Tree</div>
+    </div>
+    <button id="closeInspector">✕</button>
+  </div>
+
+  <h2>Material editor</h2>
+  <div class="row">
+    <button id="editBtn">Edit materials</button><button id="exportMap">Copy mapping</button>
+    <button id="pasteMap">Paste mapping</button><button id="resetMap">Reset</button>
+  </div>
+  <div class="hint" id="editInfo">Turn on, then tap any part of the car and choose its material (glass, chrome, piano black…). Choices are shared with matching parts and saved locally.</div>
+  <div class="row" id="matBtns"></div>
+
+  <h2>Textures</h2>
+  <div class="row">
+    <label class="chip"><input type="checkbox" id="texOn" checked> Geely textures</label>
+    <label class="chip"><input type="checkbox" id="aoOn"> Baked AO (beta)</label>
+  </div>
+
+  <details open>
+    <summary>Door hinge tuning</summary>
+    <div class="hint">Doors pivot around a calibrated hinge. Adjust offset &amp; angle live.</div>
+    <div id="tune"></div>
+  </details>
+
+  <details open>
+    <summary>Import report / debug</summary>
+    <div class="row"><button id="copyDbg">Copy debug</button><button id="tree">Node tree</button></div>
+    <pre id="log">Ready for Geely Coolray .zip / .glb pack.</pre>
+  </details>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const $=s=>document.querySelector(s);
+const logEl=$('#log'); const logLines=[];
+const emitAndroid=(fn, payload)=>{
+  try{
+    if(window.AndroidCoolray && typeof window.AndroidCoolray[fn]==='function'){
+      window.AndroidCoolray[fn](payload===undefined?'':(typeof payload==='string'?payload:JSON.stringify(payload)));
+    }
+  }catch(_e){}
+};
+const log=(m)=>{
+  logLines.push(m);
+  if(logLines.length>120)logLines.shift();
+  if(logEl){logEl.textContent=logLines.join('\n');logEl.scrollTop=1e9;}
+  emitAndroid('onLog', m);
+};
+
+/* ---------- renderer / scene ---------- */
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);
+
+/* procedural HDR studio environments: bright softboxes give chrome, paint and glass real reflections */
+const envCache={};
+function makeEnvScene(kind){
+  const s=new THREE.Scene();
+  const dome=new THREE.SphereGeometry(60,48,24);
+  const pos=dome.attributes.position;const cols=new Float32Array(pos.count*3);
+  const S={
+    studio:{top:[.34,.37,.43],hor:[.12,.13,.16],bot:[.035,.035,.04]},
+    garage:{top:[.025,.027,.035],hor:[.05,.055,.065],bot:[.015,.015,.018]},
+    outdoor:{top:[.22,.45,.95],hor:[.85,.92,1],bot:[.12,.14,.09]}
+  }[kind];
+  for(let i=0;i<pos.count;i++){
+    const t=pos.getY(i)/60;const a=S.hor,b=t>=0?S.top:S.bot,k=Math.pow(Math.abs(t),t>=0?.6:.5);
+    for(let c=0;c<3;c++)cols[i*3+c]=a[c]+(b[c]-a[c])*k;
+  }
+  dome.setAttribute('color',new THREE.BufferAttribute(cols,3));
+  s.add(new THREE.Mesh(dome,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  const panel=(w,h2,x,y,z,i,col=[1,1,1])=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h2),new THREE.MeshBasicMaterial({color:new THREE.Color(col[0]*i,col[1]*i,col[2]*i),side:THREE.DoubleSide}));
+    m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m);
+  };
+  if(kind==='studio'){
+    panel(18,8,0,24,0,2.0);panel(3,14,-26,6,0,1.8);panel(3,14,26,6,0,1.8);
+    panel(10,6,-22,10,20,1.6);panel(14,2.5,0,8,-30,1.8);panel(12,3,22,4,22,1.0);
+  }else if(kind==='garage'){
+    for(const sx of[-10,10])for(const sz of[-15,15])panel(1.4,24,sx,22,sz,2.0,[1,.92,.8]);
+    panel(20,.7,-35,8,-10,2.2,[1,.1,.2]);panel(20,.7,35,10,12,2.0,[1,.1,.2]);
+  }else{
+    panel(9,9,35,45,25,6,[1,.96,.88]);panel(40,40,0,52,0,.8);panel(14,6,-30,10,-10,.9);
+  }
+  return s;
+}
+function getEnv(k){return envCache[k]||(envCache[k]=pmrem.fromScene(makeEnvScene(k),0.02).texture);}
+const camera=new THREE.PerspectiveCamera(34,1,0.1,200);
+camera.position.set(-5.1,1.46,4.5);
+const controls=new OrbitControls(camera,canvas);
+controls.target.set(0,0.58,0); controls.enableDamping=true; controls.minDistance=1.8; controls.maxDistance=13;
+controls.maxPolarAngle=Math.PI/2-0.03; controls.autoRotateSpeed=0.7;
+
+const key=new THREE.DirectionalLight(0xffffff,1.65); key.position.set(4,7,5); key.castShadow=true;
+key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25}); key.shadow.bias=-0.0004;
+scene.add(key);
+const fill=new THREE.DirectionalLight(0x9db4ff,0.42); fill.position.set(-5,3,-4); scene.add(fill);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(70,96),new THREE.MeshPhysicalMaterial({color:0x0e1015,roughness:.36,metalness:.14,specularIntensity:.25}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+
+const ENVS={
+  studio:{name:'Obsidian Studio',bg:0x0a0b0e,floor:0x0e1015,rough:.36,exp:.88,key:1.65,fill:.42},
+  garage:{name:'Night Garage',bg:0x06070a,floor:0x090b0f,rough:.22,exp:.58,key:.95,fill:.26},
+  outdoor:{name:'Outdoor',bg:0x9cc3e6,floor:0x6f7d5c,rough:.85,exp:1.05,key:2.6,fill:.75}
+};
+let envKey='studio';
+function setEnv(k){
+  if(!ENVS[k])k='studio';
+  envKey=k;const e=ENVS[k];
+  scene.environment=getEnv(k);scene.background=new THREE.Color(e.bg);
+  scene.fog=k==='outdoor'?new THREE.Fog(e.bg,22,60):new THREE.Fog(e.bg,7.5,22);
+  floor.material.color.setHex(e.floor); floor.material.roughness=e.rough;
+  renderer.toneMappingExposure=e.exp; key.intensity=e.key; fill.intensity=e.fill;
+  updateSpots();
+  emitState();
+  if(typeof wakeRender==='function')wakeRender(6);
+}
+
+const rt=new THREE.WebGLRenderTarget(Math.max(1,innerWidth),Math.max(1,innerHeight),{type:THREE.HalfFloatType,samples:4});
+const composer=new EffectComposer(renderer,rt);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(Math.max(1,innerWidth),Math.max(1,innerHeight)),0.18,0.45,2.4);
+composer.addPass(bloom);composer.addPass(new OutputPass());
+function resize(){
+  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+  renderer.setSize(w,h,false);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w,h);
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+  if(typeof wakeRender==='function')wakeRender(4);
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- materials ---------- */
+const std=(o)=>new THREE.MeshStandardMaterial(o), phys=(o)=>new THREE.MeshPhysicalMaterial(o);
+const M={
+  paint:phys({color:0xf2f2ef,metalness:.55,roughness:.28,clearcoat:1,clearcoatRoughness:.06}),
+  piano:phys({color:0x030304,metalness:0,roughness:.04,clearcoat:1,clearcoatRoughness:.01,envMapIntensity:1.0}),
+  matte:std({color:0x141517,roughness:.62,metalness:.1}),
+  glass:phys({color:0x7f9096,metalness:0,roughness:.015,transmission:1,thickness:.02,ior:1.52,attenuationColor:new THREE.Color(0x0f2228),attenuationDistance:.18,specularIntensity:1,envMapIntensity:.8,side:THREE.DoubleSide}),
+  chrome:std({color:0xffffff,metalness:1,roughness:.08,envMapIntensity:1.0}),
+  wheel:std({color:0xb9bdc5,metalness:1,roughness:.2,envMapIntensity:1.0}),
+  rubber:std({color:0x0e0e0f,roughness:.92}),
+  interior:std({color:0x2a2a2e,roughness:.7}),
+  seat:std({color:0x2c2c30,roughness:.75}),
+  ipTop:std({color:0x2a2a2e,roughness:.65}),
+  headliner:std({color:0x8a8a8e,roughness:.9}),
+  screen:std({color:0x050608,metalness:.2,roughness:.08}),
+  plate:std({color:0xe9e9e4,roughness:.5}),
+  grey:std({color:0x66696f,roughness:.6}),
+  head:phys({color:0xe9eef5,roughness:.1,metalness:.2,emissive:0xeaf3ff,emissiveIntensity:0,clearcoat:1}),
+  tail:phys({color:0x3a0306,roughness:.12,emissive:0xff1414,emissiveIntensity:0,clearcoat:1}),
+  strip:std({color:0x888888,roughness:.4,emissive:0xfff0d0,emissiveIntensity:0})
+};
+const MATLABELS=[['paint','Body paint'],['piano','Piano black'],['matte','Matte black'],['glass','Glass'],['chrome','Chrome'],['wheel','Alloy'],['rubber','Rubber'],['interior','Interior'],['seat','Seat'],['head','Headlamp'],['tail','Taillamp'],['strip','Light strip'],['grey','Grey']];
+const norm=n=>(n||'').toLowerCase().replace(/[_\s.]+/g,' ').trim();
+const partName=o=>(/^mesh_?\d+/i.test(o.name)&&o.parent)?o.parent.name:o.name;
+
+function meshInfo(o){
+  if(o.userData.info)return o.userData.info;
+  const part=partName(o);let slot=0,n=1;
+  if(/^mesh_?\d+/i.test(o.name)&&o.parent){const sib=o.parent.children.filter(c=>c.isMesh&&!c.userData.hl);slot=sib.indexOf(o);n=sib.length;}
+  let c=norm(part).replace(/001/g,'').replace(/door (fl|fr)/,'door f').replace(/door (rl|rr)/,'door r').replace(/\s+/g,' ').trim();
+  return o.userData.info={part,slot,n,key:c+'#'+slot};
+}
+function pickMat(name){
+  const s=norm(name);
+  if(/head ?lamp/.test(s))return 'head';
+  if(/tail light/.test(s))return 'tail';
+  if(/dengdai/.test(s))return 'strip';
+  if(/carpaint|car paint/.test(s))return 'paint';
+  if(/sun ?roof/.test(s))return 'glass';
+  if(/windshield$/.test(s))return 'glass';
+  if(/\broof\b/.test(s))return 'piano';
+  if(/wiper|houweiqi|qianlian|hydraulic|suspension/.test(s))return 'matte';
+  if(/tire/.test(s))return 'rubber';
+  if(/wheel/.test(s))return 'wheel';
+  if(/screen/.test(s))return 'screen';
+  if(/ip shang/.test(s))return 'ipTop';
+  if(/inner top/.test(s))return 'headliner';
+  if(/seatbelt/.test(s))return 'matte';
+  if(/seat/.test(s))return 'seat';
+  if(/\bip\b|interior/.test(s))return 'interior';
+  if(/license|plate/.test(s))return 'plate';
+  if(/handle|logo/.test(s))return 'chrome';
+  if(/door .* body/.test(s))return 'auto:door';
+  if(/\bext$/.test(s))return 'auto:ext';
+  if(/trunk parts/.test(s))return 'auto:trunk';
+  if(/rear component/.test(s))return 'piano';
+  return 'grey';
+}
+let beltY=1;
+function aboveFrac(o){
+  if(o.userData.af!==undefined)return o.userData.af;
+  const p=o.geometry&&o.geometry.attributes.position;if(!p)return o.userData.af=0;
+  o.updateWorldMatrix(true,false);
+  const step=Math.max(1,Math.floor(p.count/600));let a=0,t=0;const v=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=step){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);t++;if(v.y>beltY)a++;}
+  return o.userData.af=a/Math.max(t,1);
+}
+function defaultMat(o,info){
+  const k=pickMat(info.part);
+  if(!k.startsWith('auto:'))return k;
+  const hi=aboveFrac(o)>0.88;
+  if(k==='auto:ext')return hi?'glass':'piano';
+  return hi?'glass':'interior';
+}
+const BAKED={"coolray rear tail light#0":"glass","coolray light headlamp#0":"glass","coolray wheel hub#1":"piano","coolray ip#3":"piano","ip leather black#0":"rubber","coolray screen#1":"piano","coolray screen#2":"glass","coolray ip#1":"chrome","coolray ip#2":"piano","coolray inner top#0":"glass","coolray inner top#2":"interior","coolray inner top#6":"rubber","ip leather mesh#0":"seat","coolray license plate l#0":"matte","coolray trunk parts#1":"piano","coolray door f body#2":"matte","coolray door f handle#0":"paint","coolray door r handle#0":"paint","coolray rear logo#0":"piano","coolray houweiqi#0":"chrome","coolray ext#3":"chrome","coolray ext#5":"chrome","coolray trunk parts#2":"tail"};
+let ovr={};
+try{ovr=JSON.parse(localStorage.getItem('coolray_matmap_v1')||'{}')||{};}catch{ovr={};}
+const saveOvr=()=>{try{localStorage.setItem('coolray_matmap_v1',JSON.stringify(ovr));}catch{}};
+function applyMaterials(){
+  if(!carRoot)return {};
+  const counts={};
+  carRoot.traverse(o=>{
+    if(!o.isMesh||o.userData.hl)return;
+    const info=meshInfo(o);const pre=ovr[info.key]||BAKED[info.key];const k=(pre&&M[pre])?pre:defaultMat(o,info);
+    o.material=M[k]||M.grey;o.userData.matKey=k;counts[k]=(counts[k]||0)+1;
+    o.castShadow=k!=='glass';o.receiveShadow=true;
+  });
+  return counts;
+}
+
+/* ---------- Basis textures ---------- */
+const BASEDIR='https://appassets.androidplatform.net/assets/vendor/three/examples/jsm/libs/basis/';
+let basisMod=null;
+async function basisInit(){
+  if(basisMod)return basisMod;
+  if(!window.BASIS)throw new Error('basis transcoder script not loaded');
+  const wasm=await (await fetch(BASEDIR+'basis_transcoder.wasm')).arrayBuffer();
+  basisMod=await window.BASIS({wasmBinary:wasm});basisMod.initializeBasis();return basisMod;
+}
+async function basisToTexture(buf,srgb){
+  const m=await basisInit();const f=new m.BasisFile(new Uint8Array(buf));
+  if(typeof f.isValid==='function'&&!f.isValid()){f.close();f.delete();throw new Error('invalid .basis');}
+  const w=f.getImageWidth(0,0),hh=f.getImageHeight(0,0),alpha=f.getHasAlpha();
+  if(!f.startTranscoding()){f.close();f.delete();throw new Error('transcode start failed');}
+  const dst=new Uint8Array(f.getImageTranscodedSizeInBytes(0,0,13));
+  const ok=f.transcodeImage(dst,0,0,13,0,alpha?1:0);f.close();f.delete();
+  if(!ok)throw new Error('transcode failed');
+  const t=new THREE.DataTexture(dst,w,hh,THREE.RGBAFormat);
+  t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.generateMipmaps=true;
+  t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.needsUpdate=true;return t;
+}
+const TEXMAP={screen:'coolray_screen',seat:'coolray_zuoyi',ip:'ip_shang',fabricN:'fabric_tex_top_n',wheelNm:'coolray_wheel_nm',wheelAo:'coolray_wheel_ao',ao:'coolray_ao'};
+const texBuf={},texCache={};
+let geelyTexEnabled=true, bakedAoEnabled=false;
+async function getTex(k,srgb){
+  if(texCache[k])return texCache[k];
+  const b=texBuf[TEXMAP[k]];if(!b)return null;
+  try{const t=await basisToTexture(b,srgb);texCache[k]=t;log(`texture ${k}: ${t.image.width}×${t.image.height}`);return t;}
+  catch(e){log(`texture ${k} failed: ${e.message}`);return null;}
+}
+async function applyTextures(){
+  const on=geelyTexEnabled, aoOn=bakedAoEnabled;
+  if($('#texOn'))$('#texOn').checked=on;
+  if($('#aoOn'))$('#aoOn').checked=aoOn;
+  const T=async(k,s,cond=true)=>(on&&cond)?await getTex(k,s):null;
+  const scr=await T('screen',true),seat=await T('seat',true),ip=await T('ip',true),fab=await T('fabricN',false),
+        wn=await T('wheelNm',false),wa=await T('wheelAo',false,aoOn),ao=await T('ao',false,aoOn);
+  if(fab)fab.repeat.set(6,6);if(wa)wa.channel=1;if(ao)ao.channel=1;
+  M.screen.map=scr;M.screen.emissiveMap=scr;M.screen.emissive.setHex(scr?0xffffff:0);M.screen.emissiveIntensity=scr?0.9:0;M.screen.color.setHex(scr?0xffffff:0x050608);
+  M.seat.map=seat;M.seat.color.setHex(seat?0xffffff:0x2c2c30);
+  M.ipTop.map=ip;M.ipTop.color.setHex(ip?0xffffff:0x2a2a2e);
+  M.headliner.normalMap=fab;M.headliner.normalScale.set(.6,.6);
+  M.wheel.normalMap=wn;M.wheel.aoMap=wa;
+  M.paint.aoMap=ao;M.paint.aoMapIntensity=.9;
+  Object.values(M).forEach(m=>m.needsUpdate=true);
+  emitState();
+}
+$('#texOn').onchange=e=>{geelyTexEnabled=e.target.checked;applyTextures();};
+$('#aoOn').onchange=e=>{bakedAoEnabled=e.target.checked;applyTextures();};
+
+/* ---------- state ---------- */
+let carWrap=null,carRoot=null,mixer=null;
+const clips={};
+const doors={};
+const feat={tail:false,sun:false,head:false,'tail-l':false,strip:false};
+const DOORS=[
+  {key:'FL',node:'Coolray_Door_FL',side:-1},
+  {key:'FR',node:'Coolray__Door_FR',side:1},
+  {key:'RL',node:'Coolray_Door_RL',side:-1},
+  {key:'RR',node:'Coolray_Door_RL001',side:1}
+];
+let tailNode=null,sunNode=null;
+let currentPaintHex=0xf2f2ef, currentPaintName='Bolt White';
+const lampSpots=[],tailGlow=[];
+const TAIL_GLOW=0;
+const dracoPath='https://appassets.androidplatform.net/assets/vendor/three/examples/jsm/libs/draco/gltf/';
+const loader=new GLTFLoader(); const draco=new DRACOLoader(); draco.setDecoderPath(dracoPath); loader.setDRACOLoader(draco);
+
+function classify(fn){
+  const n=fn.toLowerCase().replace(/^\d+_/,'');
+  if(/^geely_coolray\.glb$/.test(n))return{t:'car'};
+  if(/^coolray_tc_k\.glb$/.test(n))return{t:'clip',k:'sunOpen'};
+  if(/^coolray_tc_g\.glb$/.test(n))return{t:'clip',k:'sunClose'};
+  if(/^coolray_hm_k\.glb$/.test(n))return{t:'clip',k:'tailOpen'};
+  if(/^coolray_hm_g\.glb$/.test(n))return{t:'clip',k:'tailClose'};
+  return{t:'skip'};
+}
+const texName=fn=>fn.toLowerCase().replace(/^\d+_/,'').replace(/\.basis$/,'');
+
+let loadedPackVersion=-1;
+async function loadFromAndroidPack(version=0){
+  if(version===loadedPackVersion && carRoot)return;
+  const loadEl=$('#load');
+  loadEl.classList.remove('hidden');
+  loadEl.innerHTML='<b>Loading Geely Coolray…</b>Streaming local asset pack';
+  try{
+    const res=await fetch(`https://appassets.androidplatform.net/coolray-pack/manifest.json?v=${version}`);
+    if(!res.ok){
+      loadEl.innerHTML='<b>COOLRAY BATTLE · 3D Showroom</b>Tap Import to select your Geely Coolray .zip / .glb pack';
+      emitState();
+      return;
+    }
+    const manifest=await res.json();
+    const files=manifest.files||[];
+    if(!files.length){
+      loadEl.innerHTML='<b>COOLRAY BATTLE · 3D Showroom</b>Tap Import to select your Geely Coolray .zip / .glb pack';
+      emitState();
+      return;
+    }
+    log(`--- Android pack (${files.length} files) ---`);
+    let carGltf=null;
+    const skipped=[];
+    // Fetch relevant glbs & basis files directly via local HTTPS stream
+    for(const name of files){
+      const lower=name.toLowerCase();
+      if(lower.endsWith('.basis')){
+        const k=texName(name);
+        if(Object.values(TEXMAP).includes(k)){
+          const buf=await (await fetch(`https://appassets.androidplatform.net/coolray-pack/files/${encodeURIComponent(name)}?v=${version}`)).arrayBuffer();
+          texBuf[k]=buf;
+          for(const t in TEXMAP)if(TEXMAP[t]===k)delete texCache[t];
+        }
+      }else if(lower.endsWith('.glb')){
+        const c=classify(name);
+        if(c.t==='car' || c.t==='clip'){
+          loadEl.innerHTML=`<b>Loading 3D geometry…</b>${name}`;
+          const buf=await (await fetch(`https://appassets.androidplatform.net/coolray-pack/files/${encodeURIComponent(name)}?v=${version}`)).arrayBuffer();
+          if(c.t==='car'){
+            carGltf=await loader.parseAsync(buf,'');
+            log('car: '+name);
+          }else{
+            const g=await loader.parseAsync(buf,'');
+            if(g.animations[0]){
+              clips[c.k]=g.animations[0];
+              log(`clip ${c.k}: ${name} (${g.animations[0].duration.toFixed(2)}s)`);
+            }
+          }
+        }else if(!carGltf && files.filter(f=>f.toLowerCase().endsWith('.glb')).length===1){
+          // Single custom GLB fallback
+          const buf=await (await fetch(`https://appassets.androidplatform.net/coolray-pack/files/${encodeURIComponent(name)}?v=${version}`)).arrayBuffer();
+          carGltf=await loader.parseAsync(buf,'');
+          log('custom car glb: '+name);
+        }else{
+          skipped.push(name);
+        }
+      }
+    }
+    if(skipped.length)log(`ignored ${skipped.length} extra glb(s)`);
+    if(carGltf){
+      setupCar(carGltf);
+      loadedPackVersion=version;
+    }else{
+      log('No Geely_Coolray.glb found in selected pack.');
+    }
+    await applyTextures();
+    if(carRoot){
+      loadEl.classList.add('hidden');
+    }else{
+      loadEl.innerHTML='<b>Car not found in archive</b>Include Geely_Coolray.glb in your .zip';
+    }
+    emitState();
+  }catch(e){
+    log('Pack load error: '+e.message);
+    loadEl.innerHTML='<b>Import Error</b>'+e.message;
+    emitState();
+  }
+}
+
+function setupCar(gltf){
+  if(carWrap){scene.remove(carWrap);}
+  Object.keys(doors).forEach(k=>delete doors[k]);
+  lampSpots.forEach(s=>{scene.remove(s,s.target);});lampSpots.length=0;tailGlow.forEach(l=>scene.remove(l));tailGlow.length=0;
+  select(null);
+  carWrap=new THREE.Group();carRoot=gltf.scene;carWrap.add(carRoot);scene.add(carWrap);
+  carWrap.updateMatrixWorld(true);
+
+  const rootNode=carRoot.getObjectByName('RootNode')||carRoot;
+  sunNode=carRoot.getObjectByName('Coolray_SunRoof_Front');
+  tailNode=carRoot.getObjectByName('Coolray_Rear_tailgate');
+  if(sunNode){rootNode.attach(sunNode);sunNode.userData.feature='sun';}else log('! node Coolray_SunRoof_Front not found');
+  if(tailNode){rootNode.attach(tailNode);tailNode.userData.feature='tail';}else log('! node Coolray_Rear_tailgate not found');
+
+  for(const d of DOORS){
+    const door=carRoot.getObjectByName(d.node);
+    if(!door){log('! door node not found: '+d.node);continue;}
+    const parent=door.parent;const pv=new THREE.Object3D();pv.name='pivot_'+d.key;parent.add(pv);
+    const base=door.position.clone();
+    const o={key:d.key,door,pivot:pv,base,hx:0,angle:60,target:0,cur:0,side:d.side};
+    pv.add(door);pv.userData.feature='door:'+d.key;door.userData.feature='door:'+d.key;
+    pv.position.copy(base).add(new THREE.Vector3(o.hx,0,0));door.position.set(-o.hx,0,0);
+    doors[d.key]=o;
+  }
+  buildTuning();
+
+  carWrap.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(carWrap);const c=box.getCenter(new THREE.Vector3());
+  carWrap.position.x-=c.x;carWrap.position.z-=c.z;carWrap.position.y-=box.min.y;
+  carWrap.updateMatrixWorld(true);
+  const sz=box.getSize(new THREE.Vector3());beltY=sz.y*0.6;
+  log(`car size: ${sz.x.toFixed(2)} × ${sz.y.toFixed(2)} × ${sz.z.toFixed(2)} m`);
+
+  const counts=applyMaterials();
+  log('materials: '+Object.entries(counts).map(([k,v])=>k+'×'+v).join(', '));
+
+  const hb=new THREE.Box3();let hasH=false;
+  carRoot.traverse(o=>{if(o.isMesh&&o.userData.matKey==='head'){hb.expandByObject(o);hasH=true;}});
+  if(hasH){
+    const hc=hb.getCenter(new THREE.Vector3()),hs=hb.getSize(new THREE.Vector3());
+    const front=hc.x<0?-1:1;
+    [-1,1].forEach(s=>{
+      const sp=new THREE.SpotLight(0xfff4e0,0,25,0.45,0.6,1.2);
+      sp.position.set(hc.x+front*0.05,hc.y,hc.z+s*Math.max(hs.z*0.3,0.45));
+      sp.target.position.set(sp.position.x+front*10,0,sp.position.z);
+      scene.add(sp,sp.target);lampSpots.push(sp);
+    });
+  }
+
+  const tb=new THREE.Box3();let hasT=false;
+  carRoot.traverse(o=>{if(o.isMesh&&o.userData.matKey==='tail'){tb.expandByObject(o);hasT=true;}});
+  if(hasT){
+    const tc=tb.getCenter(new THREE.Vector3()),ts=tb.getSize(new THREE.Vector3());const back=tc.x>0?1:-1;
+    [-1,1].forEach(s=>{const l=new THREE.PointLight(0xff1a1a,0,1.6,2);l.position.set(tc.x+back*0.25,tc.y,tc.z+s*Math.max(ts.z*0.3,0.45));scene.add(l);tailGlow.push(l);});
+  }
+  mixer=new THREE.AnimationMixer(carRoot);
+  mixer.addEventListener('finished',()=>emitState());
+  feat.tail=false;feat.sun=false;
+  ['head','tail-l','strip'].forEach(k=>feat[k]=false);
+  M.head.emissiveIntensity=M.tail.emissiveIntensity=M.strip.emissiveIntensity=0;
+  tailGlow.forEach(l=>l.intensity=0);
+  updateSpots();
+  emitState();
+}
+
+function playClip(kind,open){
+  const open_=clips[kind+'Open'],close_=clips[kind+'Close'];
+  if(!mixer||!open_||!close_){log(`! missing ${kind} clips (need Coolray_${kind==='sun'?'TC':'HM'}_k and _g)`);return false;}
+  const run=mixer.clipAction(open?open_:close_),other=mixer.clipAction(open?close_:open_);
+  if(run.isRunning()||other.isRunning())return false;
+  other.stop();run.reset();run.setLoop(THREE.LoopOnce,1);run.clampWhenFinished=true;run.play();
+  return true;
+}
+function toggle(f,forced){
+  if(f.startsWith('door:')){
+    const d=doors[f.slice(5)];if(!d)return;
+    d.target=(forced===undefined?(d.target?0:1):(forced?1:0));
+  }else if(f==='tail'||f==='sun'){
+    const want=forced===undefined?!feat[f]:forced;
+    if(want===feat[f])return;
+    if(playClip(f,want)){feat[f]=want;if(typeof wakeRender==='function')wakeRender(95);}
+  }
+  emitState();
+  if(typeof wakeRender==='function')wakeRender(45);
+}
+function setLight(k,on){
+  const kk=k==='tail'?'tail-l':k;
+  feat[kk]=on===undefined?!feat[kk]:!!on;
+  if(k==='head'){M.head.emissiveIntensity=feat['head']?5:0;lampSpots.forEach(s=>s.intensity=0);updateSpots();}
+  if(k==='tail'){M.tail.emissiveIntensity=feat['tail-l']?6:0;tailGlow.forEach(l=>l.intensity=feat['tail-l']?TAIL_GLOW:0);}
+  if(k==='strip')M.strip.emissiveIntensity=feat.strip?3:0;
+  emitState();
+  if(typeof wakeRender==='function')wakeRender(4);
+}
+function updateSpots(){lampSpots.forEach(s=>s.intensity=feat.head?(envKey==='outdoor'?25:110):0);}
+
+function emitState(){
+  emitAndroid('onStateChanged', {
+    carLoaded: !!carRoot,
+    doorFL: !!(doors.FL && doors.FL.target),
+    doorFR: !!(doors.FR && doors.FR.target),
+    doorRL: !!(doors.RL && doors.RL.target),
+    doorRR: !!(doors.RR && doors.RR.target),
+    hasDoorFL: !!doors.FL,
+    hasDoorFR: !!doors.FR,
+    hasDoorRL: !!doors.RL,
+    hasDoorRR: !!doors.RR,
+    tailgateOpen: !!feat.tail,
+    sunroofOpen: !!feat.sun,
+    hasTailgateClips: !!(clips.tailOpen && clips.tailClose),
+    hasSunroofClips: !!(clips.sunOpen && clips.sunClose),
+    headlightsOn: !!feat.head,
+    taillightsOn: !!feat['tail-l'],
+    stripsOn: !!feat.strip,
+    autoOrbit: !!controls.autoRotate,
+    envKey: envKey,
+    paintHex: currentPaintHex,
+    paintName: currentPaintName,
+    geelyTexturesOn: geelyTexEnabled,
+    bakedAoOn: bakedAoEnabled,
+    editMode: editMode
+  });
+}
+
+/* ---------- tap on car ---------- */
+const ray=new THREE.Raycaster();const ptr=new THREE.Vector2();let down=null;
+canvas.addEventListener('pointerdown',e=>down={x:e.clientX,y:e.clientY});
+canvas.addEventListener('pointerup',e=>{
+  if(!down||!carWrap)return;
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){down=null;return;}down=null;
+  ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);
+  const hits=ray.intersectObject(carWrap,true).filter(x=>!x.object.userData.hl);
+  const hit=hits[0];
+  if(editMode){select(hit?hit.object:null);return;}
+  if(!hit)return;
+  let o=hit.object;while(o){if(o.userData&&o.userData.feature){toggle(o.userData.feature);return;}o=o.parent;}
+});
+
+/* ---------- cameras & paint ---------- */
+const CAMS={
+  Hero:[-5.6,1.9,4.6,0,.7,0],
+  Front:[-7,1.3,0,0,.7,0],
+  Side:[0,1.2,7,0,.7,0],
+  Rear:[7,1.5,0,0,.7,0],
+  Top:[0,9,.01,0,0,0],
+  Sunroof:[-1.5,2.8,1.8,0,1.2,0]
+};
+let camTween=null;
+function setCamera(name){
+  const c=CAMS[name]||CAMS.Hero;
+  camTween={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:new THREE.Vector3(c[0],c[1],c[2]),t1:new THREE.Vector3(c[3],c[4],c[5])};
+  if(typeof wakeRender==='function')wakeRender(65);
+}
+function setPaint(hex,name){
+  currentPaintHex=hex;
+  currentPaintName=name||'Custom';
+  M.paint.color.setHex(hex);
+  emitState();
+  if(typeof wakeRender==='function')wakeRender(4);
+}
+
+/* ---------- material editor & hinge tuning ---------- */
+let editMode=false,selMesh=null,hlMesh=null;
+const hlMat=new THREE.MeshBasicMaterial({color:0xff00ff,transparent:true,opacity:.55,depthTest:false,depthWrite:false});
+function select(m){
+  if(hlMesh&&hlMesh.parent)hlMesh.parent.remove(hlMesh);hlMesh=null;selMesh=m;
+  const info=$('#editInfo'),box=$('#matBtns');if(!box)return;box.innerHTML='';
+  if(!m){if(info)info.textContent='Tap any part of the car to select it.';return;}
+  hlMesh=new THREE.Mesh(m.geometry,hlMat);hlMesh.userData.hl=true;hlMesh.renderOrder=999;m.add(hlMesh);
+  const i=meshInfo(m);
+  if(info)info.textContent=`${i.part}  ·  piece ${i.slot+1}/${i.n}  ·  now: ${m.userData.matKey}${ovr[i.key]?' (custom)':(BAKED[i.key]?' (preset)':'')}`;
+  for(const [k,label] of MATLABELS){
+    const b=document.createElement('button');b.textContent=label;if(m.userData.matKey===k)b.classList.add('on');
+    b.onclick=()=>{ovr[i.key]=k;saveOvr();applyMaterials();select(m);};box.appendChild(b);
+  }
+}
+function buildTuning(){
+  const t=$('#tune');if(!t)return;t.innerHTML='';
+  for(const k of Object.keys(doors)){
+    const d=doors[k];
+    t.insertAdjacentHTML('beforeend',`<div class="hint">Door ${k} – hinge offset <span id="hx${k}">${d.hx}</span></div><input type="range" min="-130" max="130" step="1" value="${d.hx}" data-hx="${k}"><div class="hint">angle <span id="an${k}">${d.angle}</span>°</div><input type="range" min="20" max="90" step="1" value="${d.angle}" data-an="${k}">`);
+  }
+  t.oninput=e=>{
+    const i=e.target;
+    if(i.dataset.hx){const d=doors[i.dataset.hx];d.hx=+i.value;$('#hx'+i.dataset.hx).textContent=i.value;
+      d.pivot.position.copy(d.base).add(new THREE.Vector3(d.hx,0,0));d.door.position.set(-d.hx,0,0);}
+    if(i.dataset.an){doors[i.dataset.an].angle=+i.value;$('#an'+i.dataset.an).textContent=i.value;}
+  };
+}
+$('#editBtn').onclick=e=>{
+  editMode=!editMode;
+  e.target.classList.toggle('on',editMode);
+  e.target.textContent=editMode?'Editing… (tap car)':'Edit materials';
+  select(null);
+  emitState();
+};
+$('#exportMap').onclick=async()=>{
+  const t=JSON.stringify({...BAKED,...ovr});
+  try{await navigator.clipboard.writeText(t);log('mapping copied ('+Object.keys(ovr).length+' custom entries)');}
+  catch{log('mapping: '+t);}
+};
+$('#pasteMap').onclick=()=>{const t=prompt('Paste mapping JSON');if(!t)return;try{ovr=JSON.parse(t);saveOvr();applyMaterials();log('mapping loaded');}catch{log('invalid JSON');}};
+$('#resetMap').onclick=()=>{ovr={};saveOvr();applyMaterials();select(null);log('mapping reset');};
+$('#tree').onclick=()=>{
+  if(!carRoot){log('no car loaded');return;}
+  const lines=[];const walk=(o,d)=>{lines.push('  '.repeat(d)+(o.name||'(unnamed)')+(o.isMesh?' [mesh]':''));o.children.forEach(c=>walk(c,d+1));};
+  walk(carRoot,0);log('--- node tree ---\n'+lines.join('\n'));
+};
+$('#copyDbg').onclick=async()=>{try{await navigator.clipboard.writeText(logEl.textContent);log('(copied)');}catch{log('copy failed');}};
+$('#closeInspector').onclick=()=>{
+  $('#ui').classList.add('hidden');
+  if(editMode){editMode=false;$('#editBtn').classList.remove('on');$('#editBtn').textContent='Edit materials';select(null);}
+  emitAndroid('onInspectorClosed','');
+};
+
+/* ---------- Kotlin <-> JS Bridge ---------- */
+window.CoolrayBridge={
+  loadFromAndroidPack: async (v)=>{const res=await loadFromAndroidPack(v);if(typeof wakeRender==='function')wakeRender(12);return res;},
+  togglePart:(f)=>toggle(f),
+  setPart:(f,open)=>toggle(f,!!open),
+  openAll:()=>{Object.keys(doors).forEach(k=>toggle('door:'+k,true));toggle('tail',true);toggle('sun',true);},
+  closeAll:()=>{Object.keys(doors).forEach(k=>toggle('door:'+k,false));toggle('tail',false);toggle('sun',false);},
+  setLight:(k,on)=>setLight(k,on),
+  toggleLight:(k)=>setLight(k),
+  setPaint:(hex,name)=>setPaint(hex,name),
+  setEnv:(k)=>setEnv(k),
+  setCamera:(name)=>setCamera(name),
+  setAutoRotate:(on)=>{controls.autoRotate=!!on;emitState();if(on&&typeof wakeRender==='function')wakeRender(10);},
+  setTextures:(geelyOn,aoOn)=>{geelyTexEnabled=!!geelyOn;bakedAoEnabled=!!aoOn;applyTextures();if(typeof wakeRender==='function')wakeRender(6);},
+  setInspectorVisible:(vis)=>{
+    $('#ui').classList.toggle('hidden',!vis);
+    if(!vis && editMode){editMode=false;$('#editBtn').classList.remove('on');$('#editBtn').textContent='Edit materials';select(null);}
+    emitState();
+    if(typeof wakeRender==='function')wakeRender(4);
+  },
+  setStageVisible:(vis)=>{
+    stageVisible=!!vis;
+    if(!stageVisible){
+      if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+      pointerActive=false;
+    }else{
+      wakeRender(2);
+    }
+  }
+};
+
+/* ---------- on-demand animation loop (0% idle GPU/HWUI churn) ---------- */
+const clock=new THREE.Clock();
+let fpsFrames=0, fpsAccum=0, lastEmittedFps=-1;
+let dirtyFrames=8, rafId=null, pointerActive=false, inFrame=false, stageVisible=true;
+
+function wakeRender(frames=4){
+  if(frames>dirtyFrames)dirtyFrames=frames;
+  if(stageVisible&&rafId===null&&!inFrame){
+    clock.getDelta(); // reset dt spike after idle pause
+    rafId=requestAnimationFrame(frame);
+  }
+}
+
+controls.addEventListener('start',()=>{pointerActive=true;wakeRender(60);});
+controls.addEventListener('change',()=>{if(!inFrame)wakeRender(45);});
+controls.addEventListener('end',()=>{pointerActive=false;wakeRender(45);});
+canvas.addEventListener('pointerdown',()=>{pointerActive=true;wakeRender(60);},{passive:true});
+canvas.addEventListener('pointerup',()=>{pointerActive=false;wakeRender(45);},{passive:true});
+canvas.addEventListener('pointercancel',()=>{pointerActive=false;wakeRender(20);},{passive:true});
+canvas.addEventListener('wheel',()=>wakeRender(30),{passive:true});
+
+function frame(){
+  rafId=null;
+  inFrame=true;
+  const dt=Math.min(clock.getDelta(),0.05);
+  let hasActiveAnimation=false;
+
+  if(mixer){
+    let runningClips=0;
+    if(typeof actions==='object'&&actions){
+      for(const k in actions){if(actions[k]&&actions[k].isRunning())runningClips++;}
+    }
+    if(runningClips>0){
+      mixer.update(dt);
+      hasActiveAnimation=true;
+    }
+  }
+
+  for(const k in doors){
+    const d=doors[k];
+    const tgt=d.target?THREE.MathUtils.degToRad(d.angle):0;
+    const diff=tgt-d.cur;
+    if(Math.abs(diff)>0.0005){
+      d.cur+=diff*Math.min(1,dt*7);
+      d.pivot.rotation.z=d.side*d.cur;
+      hasActiveAnimation=true;
+    }else if(d.cur!==tgt){
+      d.cur=tgt;
+      d.pivot.rotation.z=d.side*d.cur;
+      hasActiveAnimation=true;
+    }
+  }
+
+  if(camTween){
+    camTween.t=Math.min(1,camTween.t+dt/0.9);
+    const k=1-Math.pow(1-camTween.t,3);
+    camera.position.lerpVectors(camTween.p0,camTween.p1,k);
+    controls.target.lerpVectors(camTween.t0,camTween.t1,k);
+    if(camTween.t>=1)camTween=null;
+    hasActiveAnimation=true;
+  }
+
+  const controlsMoved=controls.update();
+  composer.render();
+  inFrame=false;
+
+  if(dirtyFrames>0)dirtyFrames--;
+  fpsFrames++; fpsAccum+=dt;
+  if(fpsAccum>=1.0){
+    const nextFps=Math.round(fpsFrames/fpsAccum);
+    if(nextFps!==lastEmittedFps){
+      lastEmittedFps=nextFps;
+      emitAndroid('onFps', String(nextFps));
+    }
+    fpsFrames=0; fpsAccum=0;
+  }
+
+  if(stageVisible&&(pointerActive||controls.autoRotate||hasActiveAnimation||controlsMoved||dirtyFrames>0)){
+    rafId=requestAnimationFrame(frame);
+  }else{
+    fpsFrames=0; fpsAccum=0;
+  }
+}
+
+setEnv('studio');
+emitAndroid('onEngineReady','');
+wakeRender(8);
+</script>
+</body>
+</html>

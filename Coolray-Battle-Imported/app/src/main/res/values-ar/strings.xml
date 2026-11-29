@@ -1,0 +1,108 @@
+<resources>
+    <string name="app_name">كولراي باتل</string>
+
+    <!-- التنقل الرئيسي -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_showroom">صالة العرض</string>
+    <string name="nav_drive">القيادة</string>
+    <string name="nav_hub">المركز</string>
+    <string name="nav_ai">مساعد باتل</string>
+    <string name="nav_apps">التطبيقات</string>
+    <string name="nav_capabilities">الفحص</string>
+    <string name="nav_system">الصيانة والإعدادات</string>
+    <string name="nav_studio">استوديو الواجهة</string>
+    <string name="nav_vision">الرؤية</string>
+    <string name="nav_automations">الأتمتة</string>
+
+    <!-- أوضاع التشغيل والتنبيهات -->
+    <string name="mode_universal_badge">مستقل • بدون مركبة</string>
+    <string name="mode_demo_badge">وضع المحاكاة • تجريبي</string>
+    <string name="mode_connected_badge">متصل • بيانات موثقة</string>
+    <string name="proxy_3d_warning">معاينة ثلاثية الأبعاد • استورد مجسم كولراي 2026 (.GLB)</string>
+    <string name="device_telemetry_disclaimer">حساسات الهاتف فقط — ليست قراءات السيارة</string>
+
+    <!-- أوصاف إمكانية الوصول -->
+    <string name="cd_open_quick_panel">فتح لوحة التحكم السريعة</string>
+    <string name="cd_reset_camera">إعادة ضبط زاوية الكاميرا ثلاثية الأبعاد</string>
+    <string name="cd_import_glb">استيراد مجسم مركبة ثلاثي الأبعاد (.GLB)</string>
+    <string name="cd_clear_glb_model">إزالة مجسم GLB المستورد من مجلد التطبيق</string>
+    <string name="cd_toggle_stats_overlay">إظهار أو إخفاء لوحة فحص بيانات المركبة</string>
+    <string name="cd_camera_preset">تبديل زاوية الكاميرا ثلاثية الأبعاد</string>
+    <string name="cd_search_apps">البحث في التطبيقات المثبتة</string>
+    <string name="cd_navigate_back">العودة إلى المساحة السابقة</string>
+    <string name="cd_open_studio">فتح استوديو تخصيص الواجهة</string>
+    <string name="cd_volume_down">خفض مستوى صوت الوسائط</string>
+    <string name="cd_volume_up">رفع مستوى صوت الوسائط</string>
+
+    <!-- مستورد مجسمات GLB -->
+    <string name="glb_picker_title">استيراد مجسم ثلاثي الأبعاد (.GLB)</string>
+    <string name="glb_picker_empty_description">اختر مجسم مركبة بصيغة Khronos glTF 2.0 (.glb) من ذاكرة الجهاز ليتم التحقق منه وحفظه محلياً للمرآب ثلاثي الأبعاد.</string>
+    <string name="glb_picker_select_cta">اختيار ملف .GLB</string>
+    <string name="glb_picker_replace_cta">استبدال ملف .GLB</string>
+    <string name="glb_picker_importing">جارٍ التحقق من مجسم .glb ونسخه…</string>
+    <string name="glb_picker_local_badge">مجلد المرآب المحلي</string>
+
+    <!-- لوحة المرآب -->
+    <string name="garage_dashboard_title">جيلي كولراي باتل 2026</string>
+    <string name="garage_stats_toggle">البيانات</string>
+    <string name="garage_stats_hide">إخفاء</string>
+    <string name="garage_stats_telemetry">القياس</string>
+    <string name="garage_stats_powertrain">المواصفات</string>
+    <string name="garage_stats_cabin">التحكم</string>
+    <string name="garage_no_vehicle_hint">لا يوجد جهاز OBD-II متصل</string>
+    <string name="garage_enable_demo_preview">تفعيل المحاكاة</string>
+    <string name="garage_theme_studio">استوديو المظهر</string>
+    <string name="garage_widgets_btn">الويدجت</string>
+    <string name="garage_inspect_btn">فحص</string>
+    <string name="garage_stage_btn">المنصة</string>
+
+    <!-- درج التطبيقات -->
+    <string name="apps_drawer_title">التطبيقات المثبتة</string>
+    <string name="apps_search_hint">ابحث في التطبيقات المثبتة…</string>
+
+    <!-- استوديو تخصيص الواجهة -->
+    <string name="studio_title">استوديو تخصيص الواجهة</string>
+    <string name="studio_subtitle">ثيمات فورية، بصريات الزجاج السائل، التخطيط وملفات النظام</string>
+    <string name="studio_live_preview">معاينة المقصورة المباشرة</string>
+    <string name="studio_tab_themes">الثيمات</string>
+    <string name="studio_tab_glass">الزجاج السائل</string>
+    <string name="studio_tab_colors">الألوان</string>
+    <string name="studio_tab_layout">التخطيط والتنقل</string>
+    <string name="studio_tab_motion">الأسلوب والحركة</string>
+    <string name="studio_tab_profiles">ملفات النظام</string>
+    <string name="studio_reset_defaults">استعادة الافتراضي</string>
+    <string name="studio_glass_usage">نمط السطح الزجاجي</string>
+    <string name="studio_glass_intensity">الكثافة البصرية</string>
+    <string name="studio_glass_transparency">الشفافية</string>
+    <string name="studio_glass_reflection">الانعكاس السطحي</string>
+    <string name="studio_glass_edge">إضاءة الحواف</string>
+    <string name="studio_glass_tint">صبغة الزجاج</string>
+    <string name="studio_accent_color">لوحة ألوان التمييز</string>
+    <string name="studio_custom_hex_hint">لون HEX مخصص (مثال: #5EB8FF)</string>
+    <string name="studio_apply_hex">تطبيق اللون</string>
+    <string name="studio_lock_color">تثبيت لون التمييز عبر الثيمات</string>
+    <string name="studio_corner_radius">انحناء الحواف</string>
+    <string name="studio_density">كثافة الواجهة</string>
+    <string name="studio_font_scale">حجم الخط</string>
+    <string name="studio_nav_chrome">أسلوب التنقل</string>
+    <string name="studio_motion_intensity">الحركة والانتقالات</string>
+    <string name="studio_haptics">الاستجابة اللمسية</string>
+    <string name="studio_home_layout">تخطيط الشاشة الرئيسية</string>
+    <string name="studio_home_widgets">شريط ويدجت الرئيسية</string>
+    <string name="studio_profiles_hint">ملفات مقصورة متكاملة بلمسة واحدة لكل أسلوب قيادة.</string>
+    <string name="studio_save_custom_profile">حفظ المظهر الحالي كملف</string>
+
+    <!-- مركز التحكم السريع -->
+    <string name="quick_panel_title">مركز التحكم السريع</string>
+    <string name="quick_panel_open_studio">استوديو الواجهة</string>
+    <string name="quick_panel_brightness">سطوع الشاشة</string>
+    <string name="quick_panel_volume">مستوى صوت الوسائط</string>
+    <string name="quick_panel_demo_title">وضع المحاكاة التجريبي</string>
+    <string name="quick_panel_demo_subtitle">بيانات مركبة محاكاة للعرض والاختبار دون اتصال.</string>
+
+    <!-- حقوق المطور -->
+    <string name="creator_name">حمودة لؤي</string>
+    <string name="creator_attribution">تصميم وتطوير حمودة لؤي</string>
+    <string name="creator_watermark">COOLRAY BATTLE · HAMMOUDA LOUAI</string>
+    <string name="creator_showroom_signature">SIGNATURE · HAMMOUDA LOUAI</string>
+</resources>
